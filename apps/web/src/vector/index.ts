@@ -20,6 +20,7 @@ import "./modernizr.cjs";
 
 // Common CSS, which webpack processes into bundle.css. Our own CSS (which is themed) is built from
 // separate webpack entry points; see the themes in webpack.config.ts.
+import "../mobile/mobile.pcss"; // MOBILE-FORK: must come before _index.pcss, see the comment in the file
 import "../../res/css/_index.pcss";
 import "katex/dist/katex.css";
 
@@ -133,28 +134,16 @@ async function start(): Promise<void> {
 
         const parsedUrl = parseAppUrl(window.location);
 
-        // don't try to redirect to the native apps if we're
-        // verifying a 3pid (but after we've loaded the config)
-        // or if the user is following a deep link
-        // (https://github.com/element-hq/element-web/issues/7378)
-        const preventRedirect = !!parsedUrl.params.threepid || parsedUrl.location.length > 0;
-
-        if (!preventRedirect) {
-            const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
-            const isAndroid = /Android/.test(navigator.userAgent);
-            if (isIos || isAndroid) {
-                if (sessionStorage.getItem("skip_mobile_redirect") !== "true") {
-                    window.location.href = "mobile_guide/";
-                    return;
-                }
-            }
-        }
+        // MOBILE-FORK: removed the redirect of phones to mobile_guide/
 
         // set the platform for react sdk
         preparePlatform();
         // load config requires the platform to be ready
         const loadConfigPromise = loadConfig();
         await settled(loadConfigPromise); // wait for it to settle
+        // MOBILE-FORK
+        const { initMobile } = await import(/* webpackChunkName: "init-mobile" */ "../mobile/initMobile");
+        initMobile();
         // keep initialising so that we can show any possible error with as many features (theme, i18n) as possible
 
         // now that the config is ready, try to persist logs

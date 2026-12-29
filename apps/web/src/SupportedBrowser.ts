@@ -15,6 +15,7 @@ import ToastStore from "./stores/ToastStore";
 import { GenericToast } from "@element-hq/web-shared-components";
 import { _t } from "./languageHandler";
 import SdkConfig from "./SdkConfig";
+import { isTouchDevice } from "./mobile/mobileMode"; // MOBILE-FORK
 
 export const LOCAL_STORAGE_KEY = "mx_accepts_unsupported_browser";
 const TOAST_KEY = "unsupportedbrowser";
@@ -81,6 +82,9 @@ export const getBrowserSupport = memoizeOne(calculateBrowserSupport);
  * Shows a user warning toast if the user's browser is not supported.
  */
 export function checkBrowserSupport(): void {
+    // MOBILE-FORK: phones are never on the list of supported browsers. index.ts still checks for missing features.
+    if (isTouchDevice()) return;
+
     const supported = getBrowserSupport();
     if (supported) return;
 

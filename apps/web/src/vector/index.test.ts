@@ -64,12 +64,12 @@ describe("index", () => {
         ["iPad", IPAD],
         ["iPod", IPOD],
         ["Android", ANDROID],
-    ])("sends %s users to the mobile guide instead of loading the app", async (_, userAgent) => {
+    ])("loads the app for %s users instead of sending them to the mobile guide", async (_, userAgent) => {
+        // MOBILE-FORK: the redirect was removed
         await startAs(userAgent);
 
-        await vi.waitFor(() => expect(window.location.href).toBe("http://localhost/mobile_guide/"));
-        expect(init.preparePlatform).not.toHaveBeenCalled();
-        expect(init.loadApp).not.toHaveBeenCalled();
+        await vi.waitFor(() => expect(init.loadApp).toHaveBeenCalled());
+        expect(window.location.href).toBe("http://localhost/");
     });
 
     it("loads the app for desktop browsers", async () => {

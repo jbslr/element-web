@@ -15,6 +15,7 @@ import { createRequire } from "node:module";
 
 import { getBrowserSupport, checkBrowserSupport, LOCAL_STORAGE_KEY } from "./SupportedBrowser";
 import { getMinimumBrowserVersions } from "../supportedBrowsers.ts";
+import { mockScreen } from "./mobile/screen-mock"; // MOBILE-FORK
 import ToastStore from "./stores/ToastStore";
 import { GenericToast } from "@element-hq/web-shared-components";
 
@@ -113,6 +114,15 @@ describe("SupportedBrowser", () => {
         "should handle unknown user agent sanely",
         testUserAgentFactory("Browser unsupported, unknown client"),
     );
+
+    // MOBILE-FORK
+    it("should not warn on touch devices", () => {
+        const toastSpy = vi.spyOn(ToastStore.sharedInstance(), "addOrReplaceToast");
+        const { spy } = mockScreen({ mobile: true });
+        checkBrowserSupport();
+        expect(toastSpy).not.toHaveBeenCalled();
+        spy.mockRestore();
+    });
 
     it("should not warn for unsupported browser if user accepted already", async () => {
         const toastSpy = vi.spyOn(ToastStore.sharedInstance(), "addOrReplaceToast");
