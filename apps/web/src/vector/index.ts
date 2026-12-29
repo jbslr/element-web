@@ -211,6 +211,10 @@ async function start(): Promise<void> {
         // the process, making this the first time we check that it did something.
         await settled(persistLogsPromise);
 
+        // PORTAL-FORK
+        const { initPortal } = await import(/* webpackChunkName: "init-portal" */ "../portal/initPortal");
+        await initPortal();
+
         // Finally, load the app. All of the other react-sdk imports are in this file which causes the skinner to
         // run on the components.
         await loadApp(parsedUrl.params);

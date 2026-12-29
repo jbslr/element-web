@@ -151,6 +151,7 @@ import { type IScreen } from "../../vector/routing.ts";
 import { type URLParams } from "../../vector/url_utils.ts";
 import { type QrLoginCredentials } from "../views/auth/LoginWithQR.tsx";
 import { configureFromCompletedOAuthLogin } from "../../Lifecycle";
+import { isNewSession } from "../../portal/portalSession";
 import { LegacyCryptoUnsupportedViewModel } from "../../viewmodels/crypto/legacyCryptoUnsupportedViewModel.ts";
 
 const AUTH_SCREENS = ["register", "mobile_register", "login", "forgot_password", "start_sso", "start_cas", "welcome"];
@@ -345,11 +346,14 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
         }
 
         // Otherwise, the first thing to do is to try the token params in the query-string
-        const delegatedAuthSucceeded = await Lifecycle.attemptDelegatedAuthLogin(
-            this.props.urlParams,
-            this.props.defaultDeviceDisplayName,
-            this.getFragmentAfterLogin(),
-        );
+        // PORTAL-FORK: the portal may have done that before the app was loaded
+        const delegatedAuthSucceeded =
+            isNewSession() ||
+            (await Lifecycle.attemptDelegatedAuthLogin(
+                this.props.urlParams,
+                this.props.defaultDeviceDisplayName,
+                this.getFragmentAfterLogin(),
+            ));
 
         // remove the loginToken or auth code from the URL regardless
         if (!!this.props.urlParams.legacy_sso || !!this.props.urlParams.oauth2) {

@@ -23,6 +23,11 @@ export interface ConfigOptions extends WebConfigJson {
      * This is not a real config field, we're just abusing the config structure to pass around a validated server config
      */
     validated_server_config?: ValidatedServerConfig;
+
+    /**
+     * PORTAL-FORK: address of the portal which shows this app in a frame, see `src/portal/README.md`
+     */
+    portal_url?: string;
 }
 
 /**

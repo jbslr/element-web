@@ -25,6 +25,8 @@ import type MatrixChat from "../components/structures/MatrixChat";
 import ElectronPlatform from "./platform/ElectronPlatform";
 import PWAPlatform from "./platform/PWAPlatform";
 import WebPlatform from "./platform/WebPlatform";
+import { isInFrame } from "../mobile/mobileMode";
+import { PortalPlatform } from "../portal/PortalPlatform";
 import { initRageshake, initRageshakeStore } from "./rageshakesetup";
 import { ModuleApi } from "../modules/Api.ts";
 import { type URLParams } from "./url_utils.ts";
@@ -54,6 +56,10 @@ export function preparePlatform(): void {
     if (window.electron) {
         logger.log("Using Electron platform");
         PlatformPeg.set(new ElectronPlatform());
+    } else if (isInFrame()) {
+        // PORTAL-FORK
+        logger.log("Using Portal platform");
+        PlatformPeg.set(new PortalPlatform());
     } else if (window.matchMedia("(display-mode: standalone)").matches) {
         logger.log("Using PWA platform");
         PlatformPeg.set(new PWAPlatform());
