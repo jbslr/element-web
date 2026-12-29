@@ -1193,7 +1193,8 @@ export const SETTINGS: Settings = {
         displayName: _td("settings|notifications|show_message_desktop_notification"),
     },
     "audioNotificationsEnabled": {
-        supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS,
+        // PORTAL-FORK: also from the config, because the notifications of the portal have a sound already
+        supportedLevels: LEVELS_DEVICE_ONLY_SETTINGS_WITH_CONFIG,
         default: true,
         displayName: _td("settings|notifications|enable_audible_notifications_session"),
     },
