@@ -1,0 +1,443 @@
+/*
+Copyright 2026 jbslr
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+/*
+ * All styling of the mobile layout.
+ *
+ * Element's own styles are in cascade layers. Styles outside of any layer always win against those, so the rules here
+ * need neither a high specificity nor `!important`. For `!important` rules the order is reversed: the first layer wins.
+ * To override an `!important` rule of Element, put an `!important` rule in the `mobile-important` layer, which is why
+ * this file has to be imported before any other.
+ *
+ * Only use `mx_` classes and Compound tokens here. mobileSelectors.test.ts checks that the classes still exist.
+ */
+@layer mobile-important;
+
+/* Keep in sync with MOBILE_LAYOUT_QUERY in mobileMode.ts */
+@media (max-width: 768px), (max-height: 500px) and (pointer: coarse) {
+    /* ---- Shell ---- */
+
+    body {
+        /* The height is set by initMobile.ts, to keep the app above the on-screen keyboard */
+        height: var(--mx-mobile-viewport-height, 100%);
+    }
+
+    .mx_MatrixChat_wrapper {
+        box-sizing: border-box;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+            env(safe-area-inset-left);
+    }
+
+    .mx_MobileLayout {
+        position: relative;
+        display: flex;
+        min-width: 0;
+        height: 100%;
+    }
+
+    .mx_MobileLayout_list .mx_LeftPanel_outerWrapper {
+        flex: 1;
+        min-width: 0;
+        max-width: none;
+    }
+
+    .mx_MobileLayout_list .mx_LeftPanel_wrapper--user {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* An expanded space panel would leave no room for the room list, so show it on top */
+    .mx_MobileLayout_list .mx_SpacePanel:not(.collapsed) {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        z-index: 2;
+        max-width: 85%;
+        box-shadow: 0 0 24px rgb(0, 0, 0, 0.2);
+    }
+
+    .mx_MobileLayout_page {
+        flex-direction: column;
+    }
+
+    .mx_MobileLayout_page .mx_RoomView_wrapper {
+        min-height: 0;
+    }
+
+    /* ---- Back button ---- */
+
+    .mx_MobileLayout_bar {
+        display: flex;
+        align-items: center;
+        flex: 0 0 auto;
+        height: 52px;
+        padding-inline: var(--cpd-space-1x);
+    }
+
+    /* Pages with a room header show the button inside of it instead of in a bar of its own */
+    .mx_MobileLayout_page:has(.mx_RoomHeader) .mx_MobileLayout_bar {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        z-index: 1;
+        height: 64px;
+    }
+
+    /* The right panel covers the page and has its own close button */
+    .mx_MobileLayout_page:has(.mx_RightPanel_ResizeWrapper) .mx_MobileLayout_bar {
+        display: none;
+    }
+
+    /* ---- Room header ---- */
+
+    .mx_RoomHeader {
+        gap: var(--cpd-space-2x);
+        padding-inline: 52px var(--cpd-space-2x);
+    }
+
+    .mx_RoomHeader_info {
+        padding-inline-end: 0;
+    }
+
+    /* The member list is also available from the room info */
+    .mx_RoomHeader .mx_FacePile {
+        display: none;
+    }
+
+    /* ---- Right panel ---- */
+
+    .mx_MainSplit {
+        position: relative;
+    }
+
+    .mx_MainSplit > .mx_RightPanel_ResizeWrapper {
+        /* !important because re-resizable sets these as inline styles */
+        position: absolute !important;
+        inset: 0;
+        z-index: 1001; /* above mx_RoomView_statusArea */
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+    }
+
+    .mx_RightPanel_ResizeWrapper .mx_ResizeHandle--horizontal {
+        display: none;
+    }
+
+    .mx_RightPanel {
+        width: 100%;
+        border-inline-start: none;
+    }
+
+    .mx_MainSplit:has(.mx_RightPanel_ResizeWrapper) .mx_RoomView_timeline {
+        margin-inline-end: 0;
+    }
+
+    /* ---- Timeline ---- */
+
+    .mx_RoomView_MessageList {
+        padding-inline: var(--cpd-space-2x);
+    }
+
+    .mx_EventTile {
+        --event-tile-content-inline-end: 0;
+
+        max-width: 100%;
+    }
+
+    /* Less space for read receipts next to the message */
+    .mx_EventTile .mx_EventTile_line {
+        margin-inline-end: var(--cpd-space-8x);
+    }
+
+    .mx_MLocationBody,
+    .mx_MLocationBody_map,
+    .mx_MBeaconBody,
+    .mx_MPollBody,
+    .mx_MPollBody_totalVotes {
+        max-width: 100%;
+    }
+
+    /* ---- Composer ---- */
+
+    .mx_RoomView .mx_MessageComposer {
+        padding-block-end: var(--cpd-space-1x);
+    }
+
+    .mx_MessageComposer_wrapper {
+        padding-inline: 28px var(--cpd-space-2x);
+    }
+
+    .mx_MessageComposer_e2eIconWrapper {
+        inset-inline-start: var(--cpd-space-2x);
+        margin-inline-start: 0;
+    }
+
+    .mx_MessageComposer_actions {
+        gap: 0;
+    }
+
+    .mx_MessageComposer_actions .mx_MessageComposer_button {
+        width: 24px;
+        height: 24px;
+        padding: 10px;
+    }
+
+    .mx_MessageComposer_sendMessage {
+        width: 20px;
+        height: 20px;
+        padding: 10px;
+    }
+
+    /* ---- Dialogs ---- */
+
+    .mx_Dialog_wrapper {
+        height: var(--mx-mobile-viewport-height, 100%);
+    }
+
+    .mx_Dialog_border {
+        max-width: calc(100% - var(--cpd-space-4x));
+    }
+
+    .mx_Dialog {
+        max-width: 100%;
+        padding: var(--cpd-space-6x) var(--cpd-space-4x);
+    }
+
+    .mx_Dialog_fixedWidth {
+        width: 100%;
+    }
+
+    /* Dialogs set a fixed width on themselves or on their content, for desktop */
+    .mx_Dialog > *,
+    .mx_Dialog_content,
+    .mx_Dialog_content > *,
+    .mx_CompoundDialog_form,
+    .mx_CompoundDialog_content > * {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .mx_Dialog_content {
+        margin-block-end: var(--cpd-space-6x);
+    }
+
+    .mx_CompoundDialog_header,
+    .mx_CompoundDialog_content,
+    .mx_CompoundDialog_footer {
+        padding-inline: var(--cpd-space-4x);
+    }
+
+    /* ---- Settings ---- */
+
+    .mx_Dialog_border:has(.mx_UserSettingsDialog, .mx_RoomSettingsDialog, .mx_SpaceSettingsDialog) {
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        padding: 0;
+        border: none;
+        border-radius: 0;
+
+        > .mx_Dialog {
+            width: 100%;
+            height: 100%;
+            max-height: none;
+        }
+    }
+
+    .mx_UserSettingsDialog,
+    .mx_RoomSettingsDialog,
+    .mx_SpaceSettingsDialog,
+    .mx_SpacePreferencesDialog {
+        width: 100%;
+        max-width: none;
+    }
+
+    .mx_UserSettingsDialog,
+    .mx_RoomSettingsDialog,
+    .mx_SpaceSettingsDialog {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        max-height: none;
+        padding: calc(var(--cpd-space-4x) + env(safe-area-inset-top)) 0 0;
+        border-radius: 0;
+        overflow: hidden;
+
+        .mx_Dialog_header {
+            flex: 0 0 auto;
+            padding-inline: var(--cpd-space-4x) var(--cpd-space-12x);
+        }
+
+        /* Show the tabs as a scrollable row on top instead of a column on the left */
+        .mx_TabbedView {
+            position: static;
+            flex: 1;
+            min-height: 0;
+            padding: 0;
+        }
+
+        .mx_TabbedView .mx_TabbedView_tabLabels {
+            position: static;
+            display: flex;
+            flex: 0 0 auto;
+            width: auto;
+            max-width: none;
+            padding: 0 var(--cpd-space-2x) var(--cpd-space-2x);
+            overflow-x: auto;
+            border-block-end: 1px solid var(--cpd-color-separator-primary);
+        }
+
+        .mx_TabbedView .mx_TabbedView_tabLabel {
+            flex: 0 0 auto;
+            min-block-size: 44px;
+            min-inline-size: 44px;
+            padding-inline: var(--cpd-space-3x);
+        }
+
+        /* Name the current tab, as the others are only icons */
+        .mx_TabbedView .mx_TabbedView_tabLabel_active .mx_TabbedView_tabLabel_text {
+            display: inline;
+            margin-inline-start: var(--cpd-space-2x);
+        }
+
+        .mx_TabbedView .mx_TabbedView_tabPanel {
+            margin: 0;
+        }
+
+        .mx_TabbedView .mx_SettingsTab {
+            min-width: 0;
+            padding: var(--cpd-space-4x) var(--cpd-space-4x) calc(var(--cpd-space-12x) + env(safe-area-inset-bottom));
+        }
+
+        .mx_SettingsSubsection_content {
+            min-width: 0;
+        }
+    }
+
+    .mx_RoomProfileSettings .mx_RoomProfileSettings_profile {
+        flex-direction: column-reverse;
+        align-items: center;
+        gap: var(--cpd-space-4x);
+
+        .mx_RoomProfileSettings_profile_controls {
+            width: 100%;
+            margin-inline-end: 0;
+        }
+    }
+
+    /* ---- Search ---- */
+
+    /* It has no close button, so leave some of the backdrop visible, which closes it when tapped */
+    .mx_SpotlightDialog_wrapper .mx_Dialog_wrapper,
+    .mx_Dialog_wrapper.mx_SpotlightDialog_wrapper {
+        align-items: flex-end;
+    }
+
+    .mx_SpotlightDialog_wrapper .mx_Dialog #mx_SpotlightDialog_keyboardPrompt {
+        display: none;
+    }
+
+    .mx_SpotlightDialog {
+        width: 100%;
+    }
+
+    /* ---- Menus and toasts ---- */
+
+    .mx_ContextualMenu {
+        max-width: calc(100vw - var(--cpd-space-4x));
+        max-height: calc(var(--mx-mobile-viewport-height, 100vh) - var(--cpd-space-4x));
+        overflow: auto;
+    }
+
+    .mx_SpaceCreateMenu_wrapper .mx_ContextualMenu {
+        box-sizing: border-box;
+        width: calc(100vw - var(--cpd-space-4x));
+    }
+
+    .mx_SpacePillButton {
+        width: 100%;
+    }
+
+    .mx_InviteDialog_content {
+        width: 100%;
+    }
+
+    .mx_ToastContainer {
+        inset-block-start: calc(var(--cpd-space-2x) + env(safe-area-inset-top));
+        inset-inline: var(--cpd-space-2x);
+    }
+
+    @layer mobile-important {
+        .mx_SpotlightDialog_wrapper .mx_Dialog {
+            width: 100% !important;
+            height: calc(100% - 56px) !important;
+            max-height: none !important;
+            border-radius: 12px 12px 0 0 !important;
+        }
+
+        .mx_Dialog_border:has(.mx_UserSettingsDialog, .mx_RoomSettingsDialog, .mx_SpaceSettingsDialog) > .mx_Dialog {
+            border-radius: 0 !important;
+        }
+
+        .mx_Dialog_wrapper .mx_VerifyEMailDialog {
+            width: 100% !important;
+        }
+    }
+}
+
+/* Applies to every touch device, including large tablets which show the regular layout */
+@media (pointer: coarse) {
+    /* iOS zooms in on focus if the text is smaller than this */
+    input,
+    textarea,
+    select,
+    .mx_BasicMessageComposer_input {
+        font-size: max(16px, 1em);
+    }
+
+    /* Tapping a button counts as hovering over it, so its tooltip would stay and cover what is next to it */
+    [role="tooltip"] {
+        display: none;
+    }
+
+    .mx_EventTile {
+        --event-tile-action-bar-size: 36px;
+    }
+
+    .mx_MessageActionBar button {
+        block-size: 36px;
+        min-inline-size: 36px;
+    }
+
+    .mx_ContextualMenu [role^="menuitem"],
+    [role="menu"] [role^="menuitem"] {
+        box-sizing: border-box;
+        min-height: 44px;
+    }
+
+    /* Usually only visible on hover */
+    .mx_SpacePanel .mx_SpacePanel_toggleCollapse {
+        opacity: 1;
+    }
+}
+
+/* iOS only: a long press opens the message menu, see longPress.ts, so do not also start selecting text */
+@supports (-webkit-touch-callout: none) {
+    @media (pointer: coarse) {
+        .mx_EventTile {
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+
+        .mx_EventTile a,
+        .mx_EventTile img {
+            -webkit-touch-callout: default;
+        }
+    }
+}
