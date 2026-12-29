@@ -22,6 +22,58 @@ function restart(): void {
     window.location.reload();
 }
 
+/**
+ * Open the rooms the portal asks for. While the app is starting, they have to wait, or its first screen would take
+ * their place.
+ */
+function followRooms(channel: PortalChannel): { onAccepted: () => void; stop: () => void } {
+    let isStarting = false;
+    let waiting: string | undefined;
+    // Like following a link
+    const open = (roomId: string): void => {
+        window.location.hash = `#/room/${roomId}`;
+    };
+    channel.on("open-room", ({ room_id: roomId }) => {
+        if (isStarting) waiting = roomId;
+        else open(roomId);
+    });
+    const ref = defaultDispatcher.register(({ action }) => {
+        if (!isStarting || (action !== Action.ViewHomePage && action !== Action.ViewRoom)) return;
+        isStarting = false;
+        // After the first screen
+        if (waiting) setTimeout(open, 0, waiting);
+    });
+    return {
+        // The app reads the address when it is loaded, so until now rooms could be put there
+        onAccepted: () => {
+            isStarting = true;
+        },
+        stop: () => defaultDispatcher.unregister(ref),
+    };
+}
+
+/**
+ * Follow whether the user sees the app or another page of the portal, which the browser doesn't tell us.
+ * @returns a function to stop.
+ */
+function followVisibility(channel: PortalChannel): () => void {
+    let isVisible = false;
+    channel.on("visible", (message) => {
+        isVisible = message.visible;
+        // Without this, messages would be marked as read behind another page
+        if (!isVisible) window.dispatchEvent(new Event("blur"));
+    });
+    // Browsers let hidden frames take the focus, and then the user would write into a room without seeing it
+    // oxlint-disable-next-line typescript/unbound-method -- called with the right `this` below
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (options): void {
+        if (isVisible) focus.call(this, options);
+    };
+    return () => {
+        HTMLElement.prototype.focus = focus;
+    };
+}
+
 /** Tell the portal which room is on the screen. */
 function trackViewedRoom(channel: PortalChannel): () => void {
     const ref = defaultDispatcher.register((payload) => {
@@ -52,20 +104,18 @@ export async function initPortal(): Promise<() => void> {
     const platform = PlatformPeg.get();
     if (platform instanceof PortalPlatform) platform.connect(channel);
 
-    channel.on("open-room", ({ room_id: roomId }) => {
-        // Like following a link, which also works while the app is starting
-        window.location.hash = `#/room/${roomId}`;
-    });
-    channel.on("visible", ({ visible }) => {
-        // The browser doesn't tell us. Without this, messages would be marked as read behind another page.
-        if (!visible) window.dispatchEvent(new Event("blur"));
-    });
+    // The page a former start began with. Upstream only replaces it if there is another one in the address.
+    sessionStorage.removeItem("mx_screen_after_login");
+    const rooms = followRooms(channel);
     const cleanUp = [
         registerPortalPusher(channel),
         trackLogout(channel, restart),
         trackViewedRoom(channel),
+        followVisibility(channel),
+        rooms.stop,
         () => channel.close(),
     ];
     await waitForSession(channel);
+    rooms.onAccepted();
     return () => cleanUp.forEach((fn) => fn());
 }

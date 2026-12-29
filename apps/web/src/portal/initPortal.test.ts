@@ -67,6 +67,23 @@ describe("initPortal", () => {
         stop = await started;
     });
 
+    it("opens rooms after the first screen while the app is starting", async () => {
+        const portal = await start();
+        portal.say("open-room", { room_id: "!a:example" });
+        expect(window.location.hash).toBe("");
+        defaultDispatcher.fire(Action.ViewHomePage, true);
+        await vi.waitFor(() => expect(window.location.hash).toBe("#/room/!a:example"));
+
+        portal.say("open-room", { room_id: "!b:example" });
+        expect(window.location.hash).toBe("#/room/!b:example");
+    });
+
+    it("forgets the page of the former start", async () => {
+        sessionStorage.setItem("mx_screen_after_login", "{}");
+        await start();
+        expect(sessionStorage.getItem("mx_screen_after_login")).toBeNull();
+    });
+
     it("treats the user as away while the portal shows something else", async () => {
         const portal = await start();
         const onBlur = vi.fn();
@@ -76,6 +93,18 @@ describe("initPortal", () => {
         portal.say("visible", { visible: false });
         expect(onBlur).toHaveBeenCalled();
         window.removeEventListener("blur", onBlur);
+    });
+
+    it("only takes the focus while the user sees it", async () => {
+        const portal = await start();
+        const field = document.body.appendChild(document.createElement("input"));
+        portal.say("visible", { visible: false });
+        field.focus();
+        expect(document.activeElement).not.toBe(field);
+        portal.say("visible", { visible: true });
+        field.focus();
+        expect(document.activeElement).toBe(field);
+        field.remove();
     });
 
     it("tells the portal which room is open", async () => {
