@@ -15,6 +15,7 @@ import { SettingLevel } from "../settings/SettingLevel";
 import ToastStore from "./ToastStore";
 import { shouldShowComponent } from "../customisations/helpers/UIComponents";
 import { UIComponent } from "../settings/UIFeature";
+import { isMobileLayout } from "../mobile/mobileMode"; // MOBILE-FORK
 import { FEATURES, type Feature } from "./ReleaseAnnouncementFeatures";
 
 export type { Feature };
@@ -125,6 +126,9 @@ export class ReleaseAnnouncementStore extends TypedEventEmitter<ReleaseAnnouncem
     public getReleaseAnnouncement(): Feature | null {
         // Do nothing if the release announcement is disabled or hidden by a module
         if (!this.enabled || !shouldShowComponent(UIComponent.ReleaseAnnouncements)) return null;
+
+        // MOBILE-FORK: they would open outside of small screens, where nobody can close them
+        if (isMobileLayout()) return null;
 
         // also don't show release announcements if any toasts are on screen
         if (ToastStore.sharedInstance().getToasts().length > 0) return null;

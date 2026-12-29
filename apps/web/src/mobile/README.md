@@ -29,6 +29,7 @@ All of them are marked with `MOBILE-FORK`, except for the one in `index.html`. F
 | `src/components/structures/LoggedInView.tsx` | Wraps the content in `MobileLayout`                                       |
 | `src/components/structures/MatrixChat.tsx`   | Starts on the room list instead of in the last room                       |
 | `src/stores/spaces/SpaceStore.ts`            | Selecting a space stays on the room list; returning to it keeps the space |
+| `src/stores/ReleaseAnnouncementStore.ts`     | No announcements of new features, which don't fit on the screen           |
 | `src/SupportedBrowser.ts`                    | No "browser not supported" notice on touch devices                        |
 
 The tests next to these files have matching changes.

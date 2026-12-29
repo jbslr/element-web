@@ -15,6 +15,7 @@ import { type Feature, ReleaseAnnouncementStore } from "./ReleaseAnnouncementSto
 import { SettingLevel } from "../settings/SettingLevel";
 import ToastStore from "./ToastStore";
 import { shouldShowComponent } from "../customisations/helpers/UIComponents";
+import { mockScreen } from "../mobile/screen-mock"; // MOBILE-FORK
 
 vi.mock("../settings/SettingsStore");
 vi.mock("./ToastStore");
@@ -22,6 +23,7 @@ vi.mock("../customisations/helpers/UIComponents", () => ({ shouldShowComponent: 
 
 describe("ReleaseAnnouncementStore", () => {
     let releaseAnnouncementStore: ReleaseAnnouncementStore;
+    let screenSize: ReturnType<typeof mockScreen>; // MOBILE-FORK
     // Local settings
     // Instead of using the real SettingsStore, we use a local settings object
     // to avoid side effects between tests
@@ -67,6 +69,8 @@ describe("ReleaseAnnouncementStore", () => {
         );
 
         vi.mocked(shouldShowComponent).mockReturnValue(true);
+        window.matchMedia ??= vi.fn(); // MOBILE-FORK: missing in this environment
+        screenSize = mockScreen({ mobile: false }); // MOBILE-FORK
 
         releaseAnnouncementStore = tearDownAfterTest(new ReleaseAnnouncementStore());
     });
@@ -156,5 +160,12 @@ describe("ReleaseAnnouncementStore", () => {
         await SettingsStore.setValue("releaseAnnouncementData", null, SettingLevel.ACCOUNT, {});
         ToastStore.sharedInstance().emit("update");
         expect(listener).not.toHaveBeenCalled();
+    });
+
+    // MOBILE-FORK
+    it("should not show anything in the mobile layout", () => {
+        expect(releaseAnnouncementStore.getReleaseAnnouncement()).not.toBeNull();
+        screenSize.setMobile(true);
+        expect(releaseAnnouncementStore.getReleaseAnnouncement()).toBeNull();
     });
 });
