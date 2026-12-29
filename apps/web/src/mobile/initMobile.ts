@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import SdkConfig from "../SdkConfig";
 import { enableLongPress, isIos } from "./longPress";
 import { trackMobileHistory } from "./mobileHistory";
-import { isTouchDevice } from "./mobileMode";
+import { isInFrame, isTouchDevice } from "./mobileMode";
 import { enableTapActions } from "./tapActions";
 
 const VIEWPORT_HEIGHT_PROPERTY = "--mx-mobile-viewport-height";
@@ -57,7 +57,9 @@ export function initMobile(): () => void {
     applyConfigDefaults();
 
     const cleanUp = [trackMobileHistory()];
-    if (isTouchDevice()) cleanUp.push(trackViewportHeight(), enableTapActions());
+    if (isTouchDevice()) cleanUp.push(enableTapActions());
+    // A frame doesn't know about the keyboard. The page around it has to resize it.
+    if (isTouchDevice() && !isInFrame()) cleanUp.push(trackViewportHeight());
     if (isIos()) cleanUp.push(enableLongPress());
     return () => cleanUp.forEach((fn) => fn());
 }

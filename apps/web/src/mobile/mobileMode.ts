@@ -26,6 +26,11 @@ export function isTouchDevice(): boolean {
     return window.matchMedia(TOUCH_DEVICE_QUERY).matches;
 }
 
+/** Whether the app is shown inside of another page, which then takes care of the browser's window. */
+export function isInFrame(): boolean {
+    return window.parent !== window;
+}
+
 function subscribe(onChange: () => void): () => void {
     const query = window.matchMedia(MOBILE_LAYOUT_QUERY);
     query.addEventListener("change", onChange);

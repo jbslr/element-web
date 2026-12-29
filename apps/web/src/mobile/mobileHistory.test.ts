@@ -46,6 +46,13 @@ describe("mobileHistory", () => {
         expect(defaultDispatcher.dispatch).not.toHaveBeenCalled();
     });
 
+    it("does not go back in a frame, where that could leave the app", () => {
+        vi.spyOn(window, "parent", "get").mockReturnValue({} as typeof window);
+        navigate("#/home", "#/room/!a:server");
+        goToRoomList();
+        expectDispatched();
+    });
+
     it("opens the room list if the app was started in the room", () => {
         goToRoomList();
         expectDispatched();

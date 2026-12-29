@@ -52,6 +52,14 @@ describe("initMobile", () => {
         expect(SdkConfig.get("setting_defaults")).toEqual({ [SETTING]: false, breadcrumbs: true });
     });
 
+    it("leaves the height to the page around it when shown in a frame", () => {
+        vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { height: 800, offsetTop: 0, scale: 1 }));
+        vi.spyOn(window, "parent", "get").mockReturnValue({} as typeof window);
+        mockScreen({ mobile: true, touch: true });
+        stop = initMobile();
+        expect(document.documentElement.style.getPropertyValue("--mx-mobile-viewport-height")).toBe("");
+    });
+
     it("follows the height of the visual viewport, except when zoomed in", () => {
         const viewport = Object.assign(new EventTarget(), { height: 800, offsetTop: 0, scale: 1 });
         vi.stubGlobal("visualViewport", viewport);

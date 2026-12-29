@@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
 import defaultDispatcher from "../dispatcher/dispatcher";
 import { Action } from "../dispatcher/actions";
 import { type ViewHomePagePayload } from "../dispatcher/payloads/ViewHomePagePayload";
+import { isInFrame } from "./mobileMode";
 
 const ROOM_LIST_HASH = "#/home";
 
@@ -39,7 +40,8 @@ export function trackMobileHistory(): () => void {
 
 /** Return to the room list, keeping the current space. */
 export function goToRoomList(): void {
-    if ((history.state as MobileHistoryState | null)?.mxOpenedFromList) {
+    // In a frame, the last entry may belong to the page around it
+    if (!isInFrame() && (history.state as MobileHistoryState | null)?.mxOpenedFromList) {
         // Go back rather than adding an entry, so that the system back gesture does not reopen the room.
         history.back();
         return;
