@@ -8,6 +8,73 @@
 [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=element-web&metric=bugs)](https://sonarcloud.io/summary/new_code?id=element-web)
 [![DPG Badge][dpg-badge]][dpg-link]
 
+# About this fork
+
+This is a fork of [Element Web](https://github.com/element-hq/element-web), the main repository by Element. It is not
+affiliated with or supported by Element. It has two purposes:
+
+- **Better support for mobile devices:** on small screens, the app shows one thing at a time instead of columns, and
+  everything can be used by touch. See [apps/web/src/mobile](apps/web/src/mobile/README.md).
+- **Integration into the ABC-Zug Portal app:** the portal shows Element as its chat, logs the user in and takes care of
+  the notifications. See [apps/web/src/portal](apps/web/src/portal/README.md).
+
+Apart from that, it is meant to stay as close to the main repository as possible. The rest of this README, including the
+badges above, comes from there. Please report problems with the mobile layout or the portal here, not to Element.
+
+## Branches
+
+| Branch    | Contents                                                                              |
+| --------- | ------------------------------------------------------------------------------------- |
+| `develop` | The version of the main repository that our commits are based on, without any changes |
+| `mobile`  | The mobile layout, on top of `develop`                                                |
+| `portal`  | The integration into the portal, on top of `mobile`. **Use this one.**                |
+
+## Staying up to date with the main repository
+
+Our commits are rebased onto new versions of Element Web. Do this regularly, best with every release, as it also brings
+security fixes, and the conflicts become more the longer you wait.
+
+1. **Set up** the main repository (only once):
+
+    ```sh
+    git remote add upstream https://github.com/element-hq/element-web.git
+    git config rerere.enabled true # remembers how conflicts were resolved
+    ```
+
+2. **Keep the deployed version.** Rebasing replaces our commits, but the source code of the version in use has to stay
+   available (see [Copyright & License](#copyright--license)):
+
+    ```sh
+    tag=deployed-$(git rev-parse --short=7 portal)
+    git tag "$tag" portal
+    git push origin "$tag"
+    ```
+
+3. **Rebase** onto a newer version, which is a release tag, or `upstream/develop` for the latest state:
+
+    ```sh
+    version=upstream/develop # or a release tag
+    git fetch upstream --tags
+    git rebase --update-refs --onto "$version" develop portal # also moves the local branch `mobile`
+    git branch --force develop "$version" # only after the rebase is complete
+    ```
+
+    `develop` tells Git where our commits start. Without it, a rebase onto a release tag would also apply commits of
+    the main repository that aren't in the release.
+
+    Our changes to files of the main repository are marked with `MOBILE-FORK` and `PORTAL-FORK`. The two READMEs linked
+    above list them with their purpose, which helps to resolve conflicts.
+
+4. **Test.** Not everything that breaks causes a conflict. Run the checks listed in the
+   [README of the mobile layout](apps/web/src/mobile/README.md#updating-to-a-new-upstream-version), and the end-to-end
+   tests in the portal's repository with a new build. Only those cover the login and logout by the portal. Also have a
+   look at the app on a real phone.
+5. **Publish** the branches. As the rebase has replaced the commits, this needs
+   `git push --force-with-lease origin develop mobile portal`.
+6. **Deploy** a new build. The README of the `abc-zug-apphost` repository describes how.
+
+Once Element Web has a good mobile layout of its own, ours can be removed.
+
 # Element
 
 Element (formerly known as Vector and Riot) is a Matrix web & desktop client built using the [Matrix
