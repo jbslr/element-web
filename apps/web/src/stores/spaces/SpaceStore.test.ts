@@ -27,6 +27,7 @@ import * as testUtils from "test-utils";
 import { mkEvent, setupAsyncStoreWithClient, stubClient, TestSDKContext } from "test-utils";
 
 import SpaceStore from "./SpaceStore";
+import { mockScreen } from "../../mobile/screen-mock"; // MOBILE-FORK
 import {
     MetaSpace,
     UPDATE_HOME_BEHAVIOUR,
@@ -1025,6 +1026,7 @@ describe("SpaceStore", () => {
             });
         });
         afterEach(() => {
+            vi.mocked(window.matchMedia).mockRestore?.(); // MOBILE-FORK
             localStorage.clear();
             localStorage.setItem("mx_labs_feature_feature_spaces_metaspaces", "true");
             defaultDispatcher.unregister(dispatcherRef);
@@ -1034,6 +1036,35 @@ describe("SpaceStore", () => {
             vi.runOnlyPendingTimers();
             return currentRoom;
         };
+
+        describe("in the mobile layout", () => {
+            beforeEach(() => {
+                mockScreen({ mobile: true });
+            });
+
+            it("stays on the room list instead of opening the last viewed room", () => {
+                store.setActiveSpace(space1);
+                viewRoom(room1);
+                store.setActiveSpace(space2);
+                expect(getCurrentRoom()).toBeNull();
+                store.setActiveSpace(space1);
+                expect(getCurrentRoom()).toBeNull();
+                expect(store.activeSpace).toBe(space1);
+            });
+
+            it("keeps the current space when returning to the room list", () => {
+                store.setActiveSpace(space1);
+                defaultDispatcher.dispatch({ action: Action.ViewHomePage }, true);
+                expect(store.activeSpace).toBe(space1);
+            });
+
+            it("still opens a space the user is invited to", () => {
+                const space = client.getRoom(space2)!;
+                vi.mocked(space.getMyMembership).mockReturnValue(KnownMembership.Invite);
+                store.setActiveSpace(space2);
+                expect(getCurrentRoom()).toBe(space2);
+            });
+        });
 
         it("last viewed room in target space is the current viewed and in both spaces", async () => {
             store.setActiveSpace(space1);

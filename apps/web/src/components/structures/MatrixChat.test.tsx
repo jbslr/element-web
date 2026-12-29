@@ -48,6 +48,7 @@ import {
 } from "test-utils";
 import { makeDelegatedAuthMetadata } from "test-utils/auth.ts";
 
+import { mockScreen } from "../../mobile/screen-mock"; // MOBILE-FORK
 import MatrixChat from "../../components/structures/MatrixChat";
 import * as StorageAccess from "../../utils/StorageAccess";
 import defaultDispatcher from "../../dispatcher/dispatcher";
@@ -149,6 +150,7 @@ describe("<MatrixChat />", () => {
         stopClient: vi.fn(),
         setCanResetTimelineCallback: vi.fn(),
         isInitialSyncComplete: vi.fn(),
+        hasLazyLoadMembersEnabled: vi.fn().mockReturnValue(false),
         getSyncState: vi.fn(),
         getSsoLoginUrl: vi.fn(),
         getSyncStateData: vi.fn().mockReturnValue(null),
@@ -816,6 +818,25 @@ describe("<MatrixChat />", () => {
 
             await expect(screen.findByRole("heading", { level: 1, name: "Welcome Ernie" })).resolves.toBeVisible();
             expect(screen.getByText("Send a Direct Message")).toBeVisible();
+        });
+
+        // MOBILE-FORK
+        it.each([
+            ["the last viewed room", false, Action.ViewRoom],
+            ["the room list in the mobile layout", true, Action.ViewHomePage],
+        ])("should start with %s", async (_name, mobile, action) => {
+            localStorage.setItem("mx_last_room_id", "!last:server");
+            const { spy } = mockScreen({ mobile });
+            const dispatched: string[] = [];
+            const dispatcherRef = defaultDispatcher.register((payload) => void dispatched.push(payload.action));
+            try {
+                await getComponentAndWaitForReady();
+                expect(dispatched.filter((a) => a === Action.ViewRoom || a === Action.ViewHomePage)).toEqual([action]);
+            } finally {
+                defaultDispatcher.unregister(dispatcherRef);
+                spy.mockRestore();
+                localStorage.removeItem("mx_last_room_id");
+            }
         });
 
         describe("when the client starts before React applies the splash screen", () => {

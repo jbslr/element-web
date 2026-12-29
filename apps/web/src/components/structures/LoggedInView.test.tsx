@@ -38,6 +38,7 @@ import {
 } from "test-utils";
 
 import LoggedInView from "./LoggedInView";
+import { mockScreen } from "../../mobile/screen-mock"; // MOBILE-FORK
 import { SDKContext } from "../../contexts/SDKContext";
 import { StandardActions } from "../../notifications/StandardActions";
 import ResizeNotifier from "../../utils/ResizeNotifier";
@@ -546,6 +547,22 @@ describe("<LoggedInView />", () => {
 
             // With the new room list and no module renderer, the resizable left panel and its separator are used.
             expect(container.querySelector(".mx_Separator")).toBeInTheDocument();
+        });
+
+        // MOBILE-FORK
+        it("shows either the room list or the page in the mobile layout", () => {
+            const { spy } = mockScreen({ mobile: true });
+            try {
+                const { container, getByRole, rerender } = getComponent({ page_type: "home_page" });
+                expect(container.querySelector(".mx_Separator")).not.toBeInTheDocument();
+                expect(container.querySelector(".mx_LeftPanel")).toBeInTheDocument();
+
+                rerender(<LoggedInView {...defaultProps} page_type="room_view" />);
+                expect(container.querySelector(".mx_LeftPanel")).not.toBeInTheDocument();
+                expect(getByRole("button", { name: "Back" })).toBeInTheDocument();
+            } finally {
+                spy.mockRestore();
+            }
         });
 
         it("does not render the resizer for a module-rendered fullscreen view, but keeps the space panel", () => {

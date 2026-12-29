@@ -57,6 +57,7 @@ import {
 import { PosthogAnalytics } from "../../PosthogAnalytics";
 import { type ViewRoomPayload } from "../../dispatcher/payloads/ViewRoomPayload";
 import { type ViewHomePagePayload } from "../../dispatcher/payloads/ViewHomePagePayload";
+import { isMobileLayout } from "../../mobile/mobileMode"; // MOBILE-FORK
 import { type SwitchSpacePayload } from "../../dispatcher/payloads/SwitchSpacePayload";
 import { type AfterLeaveRoomPayload } from "../../dispatcher/payloads/AfterLeaveRoomPayload";
 import { type SDKContextClass } from "../../contexts/SDKContextClass";
@@ -240,7 +241,10 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
             // if the space being selected is an invite then always view that invite
             // else if the last viewed room in this space is joined then view that
             // else view space home or home depending on what is being clicked on
+            // MOBILE-FORK: the mobile layout stays on the room list, except for invites
+            const stayOnRoomList = isMobileLayout() && cliSpace?.getMyMembership() !== KnownMembership.Invite;
             if (
+                !stayOnRoomList &&
                 roomId &&
                 cliSpace?.getMyMembership() !== KnownMembership.Invite &&
                 this.matrixClient.getRoom(roomId)?.getMyMembership() === KnownMembership.Join &&
@@ -252,7 +256,7 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
                     context_switch: true,
                     metricsTrigger: "WebSpaceContextSwitch",
                 });
-            } else if (cliSpace) {
+            } else if (cliSpace && !stayOnRoomList) {
                 this.dispatcher.dispatch<ViewRoomPayload>({
                     action: Action.ViewRoom,
                     room_id: space,
@@ -1175,7 +1179,8 @@ export default class SpaceStore extends AsyncStoreWithClient<EmptyObject> {
             }
 
             case Action.ViewHomePage:
-                if (!payload.context_switch && this.enabledMetaSpaces.includes(MetaSpace.Home)) {
+                // MOBILE-FORK: on mobile this is the room list, which must keep the current space
+                if (!payload.context_switch && !isMobileLayout() && this.enabledMetaSpaces.includes(MetaSpace.Home)) {
                     this.setActiveSpace(MetaSpace.Home, false);
                     window.localStorage.setItem(getSpaceContextKey(this.activeSpace), "");
                 }

@@ -42,6 +42,7 @@ import Modal from "../../Modal";
 import { getKeyBindingsManager } from "../../KeyBindingsManager";
 import { type IOpts } from "../../createRoom";
 import SpacePanel from "../views/spaces/SpacePanel";
+import { MobileLayout } from "../../mobile/MobileLayout"; // MOBILE-FORK
 import { LegacyCallHandlerEvent } from "../../LegacyCallHandler";
 import AudioFeedArrayForLegacyCall from "../views/voip/AudioFeedArrayForLegacyCall";
 import { OwnProfileStore } from "../../stores/OwnProfileStore";
@@ -723,6 +724,18 @@ class LoggedInView extends React.Component<IProps, IState> {
                 </>
             );
         }
+
+        // MOBILE-FORK: show one screen at a time on small screens
+        content = (
+            <MobileLayout
+                pageType={this.props.page_type}
+                roomId={this.props.currentRoomId}
+                leftPanel={leftPanel}
+                page={roomView}
+            >
+                {content}
+            </MobileLayout>
+        );
 
         return (
             <MatrixClientContextProvider client={this._matrixClient}>

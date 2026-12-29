@@ -110,6 +110,7 @@ import { type SummarizedNotificationState } from "../../stores/notifications/Sum
 import Views from "../../Views";
 import { type FocusNextType, type ViewRoomPayload } from "../../dispatcher/payloads/ViewRoomPayload";
 import { type ViewHomePagePayload } from "../../dispatcher/payloads/ViewHomePagePayload";
+import { isMobileLayout } from "../../mobile/mobileMode"; // MOBILE-FORK
 import { type AfterLeaveRoomPayload } from "../../dispatcher/payloads/AfterLeaveRoomPayload";
 import { type AfterForgetRoomPayload } from "../../dispatcher/payloads/AfterForgetRoomPayload";
 import { type DoAfterSyncPreparedPayload } from "../../dispatcher/payloads/DoAfterSyncPreparedPayload";
@@ -1515,7 +1516,8 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
             logger.debug(`showScreenAfterLogin: showing screen ${this.screenAfterLogin.screen}`);
             this.showScreen(this.screenAfterLogin.screen, this.screenAfterLogin.params);
             this.screenAfterLogin = undefined;
-        } else if (localStorage && localStorage.getItem("mx_last_room_id")) {
+        } else if (!isMobileLayout() && localStorage && localStorage.getItem("mx_last_room_id")) {
+            // MOBILE-FORK: the mobile layout starts on the room list instead
             // Before defaulting to directory, show the last viewed room
             logger.debug("showScreenAfterLogin: showing last room");
             this.viewLastRoom();
