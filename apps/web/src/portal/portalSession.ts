@@ -73,10 +73,11 @@ export function isNewSession(): boolean {
     return !!SdkConfig.get("portal_url") && sessionStorage.getItem("mx_fresh_login") === "true";
 }
 
-/** Whether nobody could read the user's messages any more if this session was gone. */
-async function areKeysAtRisk(client: MatrixClient): Promise<boolean> {
-    const crypto = client.getCrypto();
-    if (!crypto) return false;
+/** Whether nobody could read the user's messages any more if this session was gone. When in doubt, they have to be asked. */
+async function areKeysAtRisk(client: MatrixClient | null): Promise<boolean> {
+    // The app is still starting, or runs in another tab
+    const crypto = client?.getCrypto();
+    if (!client || !crypto) return true;
     const [userId, deviceId] = [client.getSafeUserId(), client.getDeviceId() ?? ""];
     try {
         // As long as the user hasn't confirmed this device, it has nothing that the others don't have
@@ -101,18 +102,20 @@ async function areKeysAtRisk(client: MatrixClient): Promise<boolean> {
  */
 export function trackLogout(channel: PortalChannel, restart: () => void): () => void {
     channel.on("log-out", async ({ anyway }) => {
-        const client = MatrixClientPeg.get();
-        if (!client) {
+        if (!anyway && (await areKeysAtRisk(MatrixClientPeg.get()))) {
+            channel.send("keys-at-risk", {});
+        } else if (!MatrixClientPeg.get()) {
             // The app hasn't started, for example because this is the session of somebody else
             await Lifecycle.onLoggedOut();
-        } else if (!anyway && (await areKeysAtRisk(client))) {
-            channel.send("keys-at-risk", {});
         } else {
             defaultDispatcher.dispatch({ action: "logout" });
         }
     });
 
+    let isLoggedOut = false;
     const onLoggedOut = async (): Promise<void> => {
+        if (isLoggedOut) return;
+        isLoggedOut = true;
         // This action comes just before the storage is cleared
         await new Promise((resolve) => setTimeout(resolve, 0));
         await Lifecycle.waitForLogoutCleanup();
@@ -125,6 +128,9 @@ export function trackLogout(channel: PortalChannel, restart: () => void): () => 
         } else if (payload.action === Action.ClientNotViable) {
             // The server has ended the session. Upstream would ask the user to log in again here.
             setTimeout(() => void Lifecycle.onLoggedOut(), 0);
+        } else if (payload.action === "view_welcome_page") {
+            // The app has nobody to show anything to, for example because the browser has deleted a part of its data
+            void Lifecycle.getStoredSessionOwner().then(([userId]) => (userId ? undefined : onLoggedOut()));
         }
     });
     return () => defaultDispatcher.unregister(ref);

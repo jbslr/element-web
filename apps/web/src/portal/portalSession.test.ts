@@ -191,9 +191,13 @@ describe("portalSession", () => {
             await expectLogout();
         });
 
-        it("deletes the session if the app hasn't started", async () => {
+        it("asks before it deletes the session if the app hasn't started", async () => {
             vi.mocked(MatrixClientPeg.get).mockReturnValue(null);
             portal.say("log-out", { anyway: false });
+            await vi.waitFor(() => expect(answers()).toEqual(["keys-at-risk"]));
+            expect(Lifecycle.onLoggedOut).not.toHaveBeenCalled();
+
+            portal.say("log-out", { anyway: true });
             await vi.waitFor(() => expect(Lifecycle.onLoggedOut).toHaveBeenCalled());
         });
 
@@ -205,6 +209,19 @@ describe("portalSession", () => {
             expect(answers()).toEqual([]);
 
             cleared.resolve();
+            await vi.waitFor(() => expect(restart).toHaveBeenCalled());
+            expect(answers()).toEqual(["logged-out"]);
+        });
+
+        it("starts again if the app finds no session", async () => {
+            const owner = vi.spyOn(Lifecycle, "getStoredSessionOwner").mockResolvedValue(["@anna:example", false]);
+            defaultDispatcher.dispatch({ action: "view_welcome_page" }, true);
+            await Promise.resolve();
+            expect(restart).not.toHaveBeenCalled();
+
+            owner.mockResolvedValue([null, null]);
+            defaultDispatcher.dispatch({ action: "view_welcome_page" }, true);
+            defaultDispatcher.dispatch({ action: "view_welcome_page" }, true);
             await vi.waitFor(() => expect(restart).toHaveBeenCalled());
             expect(answers()).toEqual(["logged-out"]);
         });
