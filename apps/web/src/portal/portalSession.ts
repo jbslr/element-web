@@ -85,7 +85,9 @@ async function areKeysAtRisk(client: MatrixClient): Promise<boolean> {
         if ((await crypto.getActiveSessionBackupVersion()) !== null && (await crypto.isSecretStorageReady())) {
             return false;
         }
-        return !(await hasOtherVerifiedDevices(userId, deviceId, crypto));
+        if (await hasOtherVerifiedDevices(userId, deviceId, crypto)) return false;
+        // A new user has nothing to lose yet
+        return (await crypto.exportRoomKeys()).length > 0;
     } catch (e) {
         logger.warn("Unable to check the backup of the keys", e);
         return true;

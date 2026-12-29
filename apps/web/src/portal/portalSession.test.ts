@@ -122,6 +122,7 @@ describe("portalSession", () => {
             getDeviceVerificationStatus: vi.fn(),
             getActiveSessionBackupVersion: vi.fn(),
             isSecretStorageReady: vi.fn(),
+            exportRoomKeys: vi.fn(),
         } as unknown as Mocked<CryptoApi>;
         const client = {
             getCrypto: () => crypto,
@@ -140,6 +141,7 @@ describe("portalSession", () => {
             crypto.getDeviceVerificationStatus.mockResolvedValue({ crossSigningVerified: true } as any);
             crypto.getActiveSessionBackupVersion.mockResolvedValue(null);
             crypto.isSecretStorageReady.mockResolvedValue(false);
+            crypto.exportRoomKeys.mockResolvedValue([{} as any]);
             vi.spyOn(OtherDevices, "hasOtherVerifiedDevices").mockResolvedValue(false);
             stop = trackLogout(channel, restart);
         });
@@ -162,6 +164,12 @@ describe("portalSession", () => {
             crypto.getActiveSessionBackupVersion.mockRejectedValue(new Error("offline"));
             portal.say("log-out", { anyway: false });
             await vi.waitFor(() => expect(answers()).toEqual(["keys-at-risk"]));
+        });
+
+        it("logs out if there are no messages yet", async () => {
+            crypto.exportRoomKeys.mockResolvedValue([]);
+            portal.say("log-out", { anyway: false });
+            await expectLogout();
         });
 
         it("logs out if there is a recovery key", async () => {
