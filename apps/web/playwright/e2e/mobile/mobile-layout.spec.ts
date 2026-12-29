@@ -7,14 +7,36 @@ Please see LICENSE in the repository root for full details.
 
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../element-web-test";
+import { createBot, logIntoElement } from "../crypto/utils";
+
+/** Nothing may be wider than the screen, as the user cannot scroll to it. */
+async function expectToFit(page: Page, selector: string): Promise<void> {
+    const box = await page.locator(selector).first().boundingBox();
+    const width = page.viewportSize()!.width;
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+}
+
+/** No tab of the opened settings may have to be scrolled sideways. */
+async function expectTabsToFit(page: Page): Promise<void> {
+    const panel = page.locator(".mx_TabbedView_tabPanelContent");
+    for (const tab of await page.getByRole("tab").all()) {
+        await tab.tap();
+        await expect(tab).toHaveAttribute("aria-selected", "true");
+        await expect
+            .poll(() => panel.evaluate((el) => el.scrollWidth - el.clientWidth), { message: await tab.innerText() })
+            .toBe(0);
+    }
+}
+
+/** Emulates a phone. `isMobile` makes the browser report a coarse pointer. */
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
 test.describe("Mobile layout", () => {
     test.use({
+        ...phone,
         displayName: "Alice",
-        viewport: { width: 390, height: 844 },
-        hasTouch: true,
-        // Makes the browser report a coarse pointer, like a phone
-        isMobile: true,
         room: async ({ app, user }, use) => {
             const roomId = await app.client.createRoom({ name: "Garden" });
             await use({ roomId });
@@ -38,15 +60,6 @@ test.describe("Mobile layout", () => {
             () => false,
         );
         if (appeared) await notifications.getByRole("button", { name: "Dismiss" }).tap();
-    }
-
-    /** Nothing may be wider than the screen, as the user cannot scroll to it. */
-    async function expectToFit(page: Page, selector: string): Promise<void> {
-        const box = await page.locator(selector).first().boundingBox();
-        const width = page.viewportSize()!.width;
-        expect(box).not.toBeNull();
-        expect(box!.x).toBeGreaterThanOrEqual(0);
-        expect(box!.x + box!.width).toBeLessThanOrEqual(width);
     }
 
     test.beforeEach(async ({ page, room }) => {
@@ -143,7 +156,44 @@ test.describe("Mobile layout", () => {
         await app.settings.openUserSettings("Preferences");
         await expectToFit(page, ".mx_UserSettingsDialog");
         await expectToFit(page, ".mx_SettingsTab");
+
+        // The tab is longer than the screen, so it has to be the tab which scrolls
+        const panel = page.locator(".mx_TabbedView_tabPanelContent");
+        const box = await panel.boundingBox();
+        expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+        expect(await panel.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+
+        await expectTabsToFit(page);
         await app.settings.closeDialog();
+    });
+
+    test("fits the room settings on a very narrow screen", async ({ page, app }) => {
+        await page.setViewportSize({ width: 360, height: 640 });
+        await roomTile(page, "Garden").tap();
+        await app.settings.openRoomSettings("General");
+        await expectTabsToFit(page);
+    });
+});
+
+test.describe("Mobile layout during login", () => {
+    test.use({ ...phone, displayName: "Alice" });
+
+    test("fits the confirmation of a new device on the screen", async ({ page, homeserver, credentials }) => {
+        const { recoveryKey } = await createBot(page, homeserver, credentials, true);
+        await logIntoElement(page, credentials);
+
+        const useRecoveryKey = page.locator(".mx_AuthPage").getByRole("button", { name: "Use recovery key" });
+        await expect(useRecoveryKey).toBeVisible();
+        await expectToFit(page, ".mx_CompleteSecurityBody");
+        await expectToFit(page, ".mx_SetupEncryptionBody");
+        await useRecoveryKey.tap();
+
+        await page.getByTitle("Recovery key").fill(recoveryKey.encodedPrivateKey!);
+        await expectToFit(page, ".mx_AccessSecretStorageDialog");
+        await expectToFit(page, ".mx_AccessSecretStorageDialog input");
+        await page.getByRole("button", { name: "Continue" }).tap();
+        await page.getByRole("button", { name: "Done" }).tap();
+        await expect(page).toHaveURL(/#\/home$/);
     });
 });
 
