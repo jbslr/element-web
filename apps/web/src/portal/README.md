@@ -16,6 +16,8 @@ stored, and the browser doesn't treat the frame as a third party.
   that, only this app knows the tokens and keeps them up to date.
 - **Notifications:** a frame can neither show nor receive any. The portal does both. This app tells it about new messages
   while it is open, and registers the portal's push subscription at the Matrix server for the rest of the time.
+- **Links:** the portal names the hosts of its other apps. This app hands it the links that lead there, instead of opening
+  a new tab.
 - **Keyboard:** the portal makes the frame smaller while the on-screen keyboard is open.
 
 ## Messages

@@ -27,6 +27,8 @@ export interface FromPortal {
     "open-room": { room_id: string };
     /** Whether the portal is showing the chat, rather than another page. */
     "visible": { visible: boolean };
+    /** Hosts of the apps in the portal, with the port unless it is the usual one. */
+    "apps": { hosts: string[] };
     /** Where the Matrix server should send notifications. */
     "push": { pusher: IPusherRequest };
 }
@@ -56,6 +58,8 @@ export interface ToPortal {
     "notice": { notice: PortalNotice };
     /** The notifications of the room are out of date. */
     "dismiss": { room_id: string };
+    /** The user has clicked on a link to one of the `apps`. */
+    "open-link": { url: string };
 }
 
 type Handlers = { [T in keyof FromPortal]?: (message: FromPortal[T]) => void };
@@ -75,6 +79,7 @@ const isValid: { [T in keyof FromPortal]: (message: Record<string, unknown>) => 
     // This ends up in the address
     "open-room": ({ room_id: roomId }) => isText(roomId) && /^![^\s/?#%]{1,254}$/.test(roomId),
     "visible": ({ visible }) => typeof visible === "boolean",
+    "apps": ({ hosts }) => Array.isArray(hosts) && hosts.every(isText),
     "push": ({ pusher }) => isObject(pusher) && isText(pusher.pushkey) && isText(pusher.app_id),
 };
 

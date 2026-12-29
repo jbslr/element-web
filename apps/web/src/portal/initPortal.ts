@@ -74,6 +74,43 @@ function followVisibility(channel: PortalChannel): () => void {
     };
 }
 
+/**
+ * Let the portal open links to its other apps, instead of a new tab.
+ * @returns a function to stop.
+ */
+function handOverLinks(channel: PortalChannel): () => void {
+    let hosts: string[] = [];
+    channel.on("apps", (message) => {
+        hosts = message.hosts;
+    });
+    const handOver = (link: HTMLAnchorElement): boolean => {
+        if (!["http:", "https:"].includes(link.protocol) || !hosts.includes(link.host)) return false;
+        channel.send("open-link", { url: link.href });
+        return true;
+    };
+    const onClick = (ev: MouseEvent): void => {
+        // The user can still ask for a new tab or a download
+        if (ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+        const link = ev.target instanceof Element ? ev.target.closest<HTMLAnchorElement>("a[href]") : null;
+        // Links in the message field are only text
+        if (!link || link.isContentEditable || link.hasAttribute("download")) return;
+        if (handOver(link)) ev.preventDefault();
+    };
+    // Early, because some components stop the event
+    window.addEventListener("click", onClick, true);
+    // Link previews don't use a link
+    const open = window.open;
+    window.open = (address, ...args): Window | null => {
+        const link = document.createElement("a");
+        link.href = String(address ?? "");
+        return handOver(link) ? null : open.call(window, address, ...args);
+    };
+    return () => {
+        window.removeEventListener("click", onClick, true);
+        window.open = open;
+    };
+}
+
 /** Tell the portal which room is on the screen. */
 function trackViewedRoom(channel: PortalChannel): () => void {
     const ref = defaultDispatcher.register((payload) => {
@@ -112,6 +149,7 @@ export async function initPortal(): Promise<() => void> {
         trackLogout(channel, restart),
         trackViewedRoom(channel),
         followVisibility(channel),
+        handOverLinks(channel),
         rooms.stop,
         () => channel.close(),
     ];

@@ -47,6 +47,8 @@ describe("PortalChannel", () => {
     it.each([
         ["visible", { visible: "yes" }],
         ["log-out", {}],
+        ["apps", { hosts: "wiki.example" }],
+        ["apps", { hosts: [1] }],
         ["session", { session: null }],
         ["session", { session: { access_token: "a" } }],
         ["session", { session: { access_token: "a", client_id: "c", refresh_token: 1 } }],

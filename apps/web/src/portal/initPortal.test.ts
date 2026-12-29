@@ -116,6 +116,71 @@ describe("initPortal", () => {
         expect(portal.postMessage).toHaveBeenLastCalledWith({ type: "viewing", room_id: "!a:example" }, PORTAL_ORIGIN);
     });
 
+    describe("links", () => {
+        /** Whether the app has kept the browser from following the link. */
+        const click = (href: string, init: MouseEventInit = {}, attributes = ""): boolean => {
+            const parent = document.body.appendChild(document.createElement("div"));
+            parent.innerHTML = `<a href="${href}" target="_blank" ${attributes}><b>Link</b></a>`;
+            let isHandled = false;
+            parent.querySelector("a")!.addEventListener("click", (ev) => {
+                isHandled = ev.defaultPrevented;
+                // The test must not follow it either
+                ev.preventDefault();
+            });
+            const ev = new MouseEvent("click", { bubbles: true, cancelable: true, ...init });
+            parent.querySelector("b")!.dispatchEvent(ev);
+            parent.remove();
+            return isHandled;
+        };
+
+        it("to apps of the portal are opened there", async () => {
+            const portal = await start();
+            const url = "https://cloud.example/f/12?a=b#c";
+            expect(click(url)).toBe(false);
+
+            portal.say("apps", { hosts: ["cloud.example"] });
+            expect(click(url)).toBe(true);
+            expect(portal.postMessage).toHaveBeenLastCalledWith({ type: "open-link", url }, PORTAL_ORIGIN);
+        });
+
+        it("without a link element are opened there as well", async () => {
+            const original = window.open;
+            const open = vi.fn().mockReturnValue(null);
+            window.open = open;
+            const portal = await start();
+            portal.say("apps", { hosts: ["cloud.example"] });
+            window.open("https://cloud.example/s/1", "_blank");
+            expect(open).not.toHaveBeenCalled();
+            expect(portal.postMessage).toHaveBeenLastCalledWith(
+                { type: "open-link", url: "https://cloud.example/s/1" },
+                PORTAL_ORIGIN,
+            );
+            window.open("https://other.example/", "_blank");
+            expect(open).toHaveBeenCalledWith("https://other.example/", "_blank");
+            stop?.();
+            stop = undefined;
+            expect(window.open).toBe(open);
+            window.open = original;
+        });
+
+        it.each([
+            ["https://other.example/"],
+            ["https://cloud.example.evil.example/"],
+            ["https://cloud.example:1234/"],
+            ["mailto:anna@cloud.example"],
+            ["https://cloud.example/", { ctrlKey: true }],
+            ["https://cloud.example/", { metaKey: true }],
+            ["https://cloud.example/", { button: 1 }],
+            ["https://cloud.example/", {}, "download"],
+        ])("are left to the browser: %s %o %s", async (href, init?: MouseEventInit, attributes?: string) => {
+            const portal = await start();
+            portal.say("apps", { hosts: ["cloud.example"] });
+            portal.postMessage.mockClear();
+            expect(click(href, init, attributes)).toBe(false);
+            expect(portal.postMessage).not.toHaveBeenCalled();
+        });
+    });
+
     it("has a config with working defaults", () => {
         SdkConfig.put(portalConfig);
         expect(SettingsStore.getValue("language")).toBe("de");
