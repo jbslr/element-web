@@ -58,12 +58,15 @@ export class PortalPlatform extends WebPlatform {
         const channel = this.channel;
         if (!channel) return super.displayNotification(title, msg, avatarUrl, room, ev);
 
+        // Invitations don't have a sender, although the room knows them
+        const senderId = ev?.getSender();
+        const sender = ev?.sender ?? (senderId ? room.getMember(senderId) : null);
         channel.send("notice", {
             notice: {
                 room_id: room.roomId,
                 room_name: getRoomName(room),
                 event_id: ev?.getId(),
-                sender_display_name: ev?.sender?.name ?? ev?.getSender(),
+                sender_display_name: sender?.name ?? senderId,
                 membership: ev?.getType() === EventType.RoomMember ? "invite" : undefined,
             },
         });

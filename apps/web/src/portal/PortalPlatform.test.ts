@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 // @vitest-environment happy-dom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MatrixEvent, Room } from "matrix-js-sdk/src/matrix";
+import { MatrixEvent, Room, type RoomMember } from "matrix-js-sdk/src/matrix";
 import { stubClient } from "test-utils";
 import "vitest-canvas-mock";
 
@@ -87,9 +87,18 @@ describe("PortalPlatform", () => {
                     content: { name: "Zugführung" },
                 }),
             ]);
-            const invitation = new MatrixEvent({ type: "m.room.member", state_key: "@me:example" });
+            const invitation = new MatrixEvent({
+                type: "m.room.member",
+                state_key: "@me:example",
+                sender: "@anna:example",
+            });
+            vi.spyOn(room, "getMember").mockReturnValueOnce({ name: "Anna" } as RoomMember);
             platform.displayNotification("Zugführung", "", null, room, invitation);
-            expect(sentNotice()).toMatchObject({ room_name: "Zugführung", membership: "invite" });
+            expect(sentNotice()).toMatchObject({
+                room_name: "Zugführung",
+                sender_display_name: "Anna",
+                membership: "invite",
+            });
         });
 
         it("withdraws the notifications of the room when closed", () => {
