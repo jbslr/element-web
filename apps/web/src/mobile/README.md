@@ -36,18 +36,25 @@ The tests next to these files have matching changes.
 
 ## Updating to a new upstream version
 
-`develop` is an unmodified copy of upstream, and the fork's commits are on the `mobile` branch.
+The fork's commits are on two branches: `mobile`, and on top of it `portal`, which adds `src/portal`. Both are rebased
+together:
 
 ```sh
+git remote add upstream https://github.com/element-hq/element-web.git # once
 git config rerere.enabled true # once: remembers how conflicts were resolved
-git fetch origin               # origin is element-hq/element-web
-git rebase origin/develop mobile
+git fetch upstream
+git rebase --update-refs upstream/develop portal # also moves `mobile`
 pnpm install
-pnpm vitest run --project 'element-web (unit)' apps/web/src/mobile
+pnpm vitest run --project 'element-web (unit)' apps/web/src/mobile apps/web/src/portal
+pnpm -r --workspace-concurrency=1 lint:types
 cd apps/web && pnpm test:playwright playwright/e2e/mobile --project=Chrome --ignore-snapshots
 ```
 
-To follow releases rather than daily development, rebase onto a release tag instead of `origin/develop`.
+Then build the app and run the end-to-end tests of the portal, as described in its README. They are the only ones that
+cover the login and logout by the portal, which use internal code of upstream.
+
+To follow releases rather than daily development, rebase onto a release tag instead of `upstream/develop`. Don't wait too
+long between updates: most conflicts are small, but their number grows with the distance.
 
 `mobileSelectors.test.ts` fails if a class used in `mobile.pcss` is gone. That would not show up as a conflict.
 
