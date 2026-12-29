@@ -233,6 +233,62 @@ Please see LICENSE in the repository root for full details.
         padding-inline: var(--cpd-space-4x);
     }
 
+    .mx_AccessSecretStorageDialog .mx_AccessSecretStorageDialog_recoveryKeyEntry input {
+        box-sizing: border-box;
+        width: 100%;
+    }
+
+    /* Scanning a code and comparing emoji do not fit next to each other */
+    .mx_VerificationPanel_QRPhase_startOptions {
+        flex-direction: column;
+        align-items: center;
+        gap: var(--cpd-space-3x);
+
+        .mx_VerificationPanel_QRPhase_startOption {
+            box-sizing: border-box;
+            width: 100%;
+        }
+
+        .mx_VerificationPanel_QRPhase_helpText {
+            margin-block: 0 var(--cpd-space-4x);
+        }
+    }
+
+    /* ---- Login and confirming a new device ---- */
+
+    .mx_AuthPage {
+        box-sizing: border-box;
+        /* Not 100vh, which includes what is behind the browser's toolbar and the on-screen keyboard */
+        height: 100%;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+            env(safe-area-inset-left);
+    }
+
+    .mx_AuthPage_modal {
+        width: calc(100% - var(--cpd-space-4x));
+        max-width: 640px;
+        margin-block-start: var(--cpd-space-2x);
+    }
+
+    .mx_AuthPage_modalContent {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .mx_AuthPage .mx_Dialog_border {
+        max-width: 100%;
+    }
+
+    .mx_AuthPage .mx_AuthBody,
+    .mx_SetupEncryptionBody {
+        width: 100%;
+        max-width: none;
+    }
+
+    .mx_SetupEncryptionBody h2 {
+        text-align: center;
+    }
+
     /* ---- Settings ---- */
 
     .mx_Dialog_border:has(.mx_UserSettingsDialog, .mx_RoomSettingsDialog, .mx_SpaceSettingsDialog) {
