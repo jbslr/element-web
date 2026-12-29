@@ -4,6 +4,78 @@ Instructions for AI coding agents working in this repository. Humans should read
 [CONTRIBUTING.md](./CONTRIBUTING.md) and [code_style.md](./code_style.md) instead — this file summarises those and
 adds the things that are easy to get wrong here.
 
+## This is a fork
+
+This fork of [element-hq/element-web](https://github.com/element-hq/element-web) adds a mobile layout
+(`apps/web/src/mobile`) and the integration into the ABC-Zug portal (`apps/web/src/portal`). Read the README in the
+folder you work on first. The rest of this file comes from upstream. Where it differs from this section, this section
+applies.
+
+### Keep it easy to rebase
+
+Our commits are regularly rebased onto new upstream versions, so every changed upstream line is a possible conflict.
+
+- Put new code into `src/mobile` or `src/portal`. In upstream files, only add small hooks, marked with a `MOBILE-FORK` or
+  `PORTAL-FORK` comment, and list them in the table of the folder's README.
+- Don't reformat, rename or refactor upstream code, and don't fix unrelated upstream bugs here.
+- `mobile` only contains the layout, `portal` is on top of it. The layout must not depend on the portal.
+- The copyright holder of new files is the fork's author, as in the existing files of these folders. `oxlint --fix`
+  inserts Element's name.
+- The rules about feature requests in element-meta only apply to contributions to upstream. `origin` is the fork.
+- To update to a new upstream version, follow the [README](./README.md#staying-up-to-date-with-the-main-repository). Never
+  force-push without being asked to.
+
+### Mobile layout
+
+- `MOBILE_LAYOUT_QUERY` in `mobileMode.ts` and the media queries in `mobile.pcss` must be the same. "Small screen" and
+  "touch device" are different conditions: tablets are only the latter.
+- `mobile.pcss` is outside of the cascade layers and is imported first. Its header explains how to override Element's
+  styles. `!important` is hardly ever needed.
+- The room list is the page `#/home`. Don't add navigation state of your own, or links and the back button break.
+- The room must not be mounted behind the room list, otherwise its messages get marked as read.
+- Check dialogs, settings and the login too, in portrait and landscape: content must scroll, and nothing may be wider
+  than the screen. Popups anchored to an element can open outside of small screens.
+
+### Portal
+
+The portal is a separate app (repository `abc-zug-x`) and shows this one in a frame from another origin of the same site.
+
+- `portalChannel.ts` and `src/chat/bridge.rs` in the portal describe the same messages. Change both, and deploy them
+  together. Always check origin **and** window of a message, and never send to `*`.
+- Never log tokens or put them into a URL. The portal hands them over once, and doesn't keep them.
+- The app needs its own host name, not a path of the portal: a logout clears the whole `localStorage` of the origin.
+- The login pages (MAS, Keycloak) can't be shown in a frame. Only the portal can log in.
+- A frame can't show notifications or receive pushes, that's what `PortalPlatform` and `portalPusher.ts` are for.
+  Notifications never contain the text of a message.
+- The user's notification settings are only known after the first sync. Changing the pusher earlier can delete it.
+- The browser doesn't tell a frame that the portal shows another page. Depend on the `visible` message, otherwise
+  messages are marked as read unseen, or the hidden chat takes the focus.
+- The frame shares the browser history with the portal, so `history.back()` may leave the page of the portal.
+- The on-screen keyboard is handled by the portal, as a frame can't see it.
+- After logging in on a new device, old messages need the recovery key. Before a logout that could lose keys, the user
+  must be asked.
+
+### Testing
+
+- `cd apps/web && pnpm test:playwright playwright/e2e/mobile --project=Chrome --ignore-snapshots` covers the layout. The
+  login, logout and notifications in the portal are only covered by the end-to-end tests in `abc-zug-x/e2e`, which need a
+  build of this app.
+- Unit tests simulate the screen with `mockScreen` from `src/mobile/screen-mock.ts`.
+- `mobileSelectors.test.ts` fails if upstream has renamed a class used in `mobile.pcss`. Adapt the styles, don't add it to
+  the ignored names.
+- Emulated phones don't show the on-screen keyboard or the limits of installed apps on iPhones. Say so when a change needs
+  a test on a real device.
+- If logins fail in tests with local servers after the computer has slept, check the clock of the Podman machine.
+- On macOS, Playwright's WebKit can hang when it stores a `CryptoKey`, because the system asks for the keychain.
+
+### Builds for deployment
+
+- The settings are in `apps/web/config.portal.json`. It is public, so it must not contain secrets.
+- Follow the README of `abc-zug-apphost`: build a commit in a neutral directory, because the path of the build ends up in
+  the public files, and set a different `VERSION` for every build, because open pages compare it to notice updates.
+- The server must not send `X-Frame-Options`. `index.html`, `config.json`, `sw.js` and `version` must not be cached.
+- Everybody who uses the app must be able to get the source code of that version (AGPL).
+
 ## Repository layout
 
 A pnpm + nx monorepo (`element-web-monorepo`). Workspaces are `apps/*`, `packages/*`, `modules` and `modules/*`.
